@@ -46,13 +46,29 @@ const HomePage = () => {
 
   const isDarkMode = useAppSelector((state) => state.global.isDarkMode);
 
-  if (tasksLoading || isProjectsLoading) return <div>Loading..</div>;
-  if (tasksError || !tasks || !projects) return <div>Error fetching data</div>;
+  if (tasksLoading || isProjectsLoading) {
+    return (
+      <div className="container flex h-full w-full items-center justify-center bg-gray-100 bg-transparent p-8">
+        <div className="text-lg dark:text-white">Cargando datos...</div>
+      </div>
+    );
+  }
+  
+  // Si hay error o no hay datos, mostrar mensaje pero permitir renderizar
+  if (tasksError) {
+    console.error("Error loading tasks:", tasksError);
+  }
 
-  const priorityCount = tasks.reduce(
+  // Usar arrays vacíos si no hay datos
+  const tasksData = tasks || [];
+  const projectsData = projects || [];
+
+  const priorityCount = tasksData.reduce(
     (acc: Record<string, number>, task: Task) => {
       const { priority } = task;
-      acc[priority as Priority] = (acc[priority as Priority] || 0) + 1;
+      if (priority) {
+        acc[priority as Priority] = (acc[priority as Priority] || 0) + 1;
+      }
       return acc;
     },
     {},
@@ -63,7 +79,7 @@ const HomePage = () => {
     count: priorityCount[key],
   }));
 
-  const statusCount = projects.reduce(
+  const statusCount = projectsData.reduce(
     (acc: Record<string, number>, project: Project) => {
       const status = project.endDate ? "Completed" : "Active";
       acc[status] = (acc[status] || 0) + 1;
@@ -141,18 +157,31 @@ const HomePage = () => {
           <h3 className="mb-4 text-lg font-semibold dark:text-white">
             Your Tasks
           </h3>
-          <div style={{ height: 400, width: "100%" }}>
-            <DataGrid
-              rows={tasks}
-              columns={taskColumns}
-              checkboxSelection
-              loading={tasksLoading}
-              getRowClassName={() => "data-grid-row"}
-              getCellClassName={() => "data-grid-cell"}
-              className={dataGridClassNames}
-              sx={dataGridSxStyles(isDarkMode)}
-            />
-          </div>
+          {tasksData.length > 0 ? (
+            <div style={{ height: 400, width: "100%" }}>
+              <DataGrid
+                rows={tasksData}
+                columns={taskColumns}
+                checkboxSelection
+                loading={tasksLoading}
+                getRowClassName={() => "data-grid-row"}
+                getCellClassName={() => "data-grid-cell"}
+                className={dataGridClassNames}
+                sx={dataGridSxStyles(isDarkMode)}
+              />
+            </div>
+          ) : (
+            <div className="flex h-96 items-center justify-center text-gray-500 dark:text-neutral-400">
+              <div className="text-center">
+                <p className="mb-2 text-lg">No hay tareas disponibles</p>
+                <p className="text-sm">
+                  {tasksError
+                    ? "Error al cargar las tareas. Verifica que el servidor esté corriendo."
+                    : "Crea tu primera tarea para comenzar."}
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

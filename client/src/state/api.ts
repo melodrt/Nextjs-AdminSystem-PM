@@ -1,5 +1,5 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
-import { fetchAuthSession, getCurrentUser } from "aws-amplify/auth";
+// Cognito removido - ahora usamos JWT
 
 export interface Project {
   id: number;
@@ -39,6 +39,7 @@ export interface Attachment {
   fileName: string;
   taskId: number;
   uploadedById: number;
+  uploadedBy?: User;
 }
 
 export interface Task {
@@ -68,48 +69,48 @@ export interface SearchResults {
 }
 
 export interface Team {
-  teamId: number;
+  id: number;
   teamName: string;
   productOwnerUserId?: number;
   projectManagerUserId?: number;
+  productOwnerUsername?: string;
+  projectManagerUsername?: string;
+}
+
+export interface Comment {
+  id: number;
+  text: string;
+  taskId: number;
+  userId: number;
+  user?: User;
+  task?: Task;
 }
 
 export const api = createApi({
   baseQuery: fetchBaseQuery({
     baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
-    prepareHeaders: async (headers) => {
-      const session = await fetchAuthSession();
-      const { accessToken } = session.tokens ?? {};
-      if (accessToken) {
-        headers.set("Authorization", `Bearer ${accessToken}`);
+    prepareHeaders: (headers) => {
+      // Usar token JWT del localStorage
+      if (typeof window !== "undefined") {
+        const token = localStorage.getItem("authToken");
+        if (token) {
+          headers.set("Authorization", `Bearer ${token}`);
+        }
       }
       return headers;
     },
   }),
   reducerPath: "api",
-  tagTypes: ["Projects", "Tasks", "Users", "Teams"],
+  tagTypes: ["Projects", "Tasks", "Users", "Teams", "Comments", "Attachments"],
   endpoints: (build) => ({
-    getAuthUser: build.query({
-      queryFn: async (_, _queryApi, _extraoptions, fetchWithBQ) => {
-        try {
-          const user = await getCurrentUser();
-          const session = await fetchAuthSession();
-          if (!session) throw new Error("No session found");
-          const { userSub } = session;
-          const { accessToken } = session.tokens ?? {};
-
-          const userDetailsResponse = await fetchWithBQ(`users/${userSub}`);
-          const userDetails = userDetailsResponse.data as User;
-
-          return { data: { user, userSub, userDetails } };
-        } catch (error: any) {
-          return { error: error.message || "Could not fetch user data" };
-        }
-      },
-    }),
+    // getAuthUser removido - ahora usamos JWT desde authApi (useGetCurrentUserQuery)
     getProjects: build.query<Project[], void>({
       query: () => "projects",
       providesTags: ["Projects"],
+    }),
+    getProjectById: build.query<Project, number>({
+      query: (id) => `projects/${id}`,
+      providesTags: (result, error, id) => [{ type: "Projects", id }],
     }),
     createProject: build.mutation<Project, Partial<Project>>({
       query: (project) => ({
@@ -119,12 +120,34 @@ export const api = createApi({
       }),
       invalidatesTags: ["Projects"],
     }),
+    updateProject: build.mutation<Project, { id: number; data: Partial<Project> }>({
+      query: ({ id, data }) => ({
+        url: `projects/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        { type: "Projects", id },
+        "Projects",
+      ],
+    }),
+    deleteProject: build.mutation<void, number>({
+      query: (id) => ({
+        url: `projects/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Projects"],
+    }),
     getTasks: build.query<Task[], { projectId: number }>({
       query: ({ projectId }) => `tasks?projectId=${projectId}`,
       providesTags: (result) =>
         result
           ? result.map(({ id }) => ({ type: "Tasks" as const, id }))
           : [{ type: "Tasks" as const }],
+    }),
+    getTaskById: build.query<Task, number>({
+      query: (id) => `tasks/${id}`,
+      providesTags: (result, error, id) => [{ type: "Tasks", id }],
     }),
     getTasksByUser: build.query<Task[], number>({
       query: (userId) => `tasks/user/${userId}`,
@@ -141,6 +164,17 @@ export const api = createApi({
       }),
       invalidatesTags: ["Tasks"],
     }),
+    updateTask: build.mutation<Task, { id: number; data: Partial<Task> }>({
+      query: ({ id, data }) => ({
+        url: `tasks/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        { type: "Tasks", id },
+        "Tasks",
+      ],
+    }),
     updateTaskStatus: build.mutation<Task, { taskId: number; status: string }>({
       query: ({ taskId, status }) => ({
         url: `tasks/${taskId}/status`,
@@ -151,6 +185,13 @@ export const api = createApi({
         { type: "Tasks", id: taskId },
       ],
     }),
+    deleteTask: build.mutation<void, number>({
+      query: (id) => ({
+        url: `tasks/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Tasks"],
+    }),
     getUsers: build.query<User[], void>({
       query: () => "users",
       providesTags: ["Users"],
@@ -158,6 +199,115 @@ export const api = createApi({
     getTeams: build.query<Team[], void>({
       query: () => "teams",
       providesTags: ["Teams"],
+    }),
+    getTeamById: build.query<Team, number>({
+      query: (id) => `teams/${id}`,
+      providesTags: (result, error, id) => [{ type: "Teams", id }],
+    }),
+    createTeam: build.mutation<Team, Partial<Team>>({
+      query: (team) => ({
+        url: "teams",
+        method: "POST",
+        body: team,
+      }),
+      invalidatesTags: ["Teams"],
+    }),
+    updateTeam: build.mutation<Team, { id: number; data: Partial<Team> }>({
+      query: ({ id, data }) => ({
+        url: `teams/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        { type: "Teams", id },
+        "Teams",
+      ],
+    }),
+    deleteTeam: build.mutation<void, number>({
+      query: (id) => ({
+        url: `teams/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Teams"],
+    }),
+    getComments: build.query<Comment[], { taskId?: number }>({
+      query: ({ taskId }) =>
+        taskId ? `comments?taskId=${taskId}` : "comments",
+      providesTags: (result) =>
+        result
+          ? result.map(({ id }) => ({ type: "Comments" as const, id }))
+          : [{ type: "Comments" as const }],
+    }),
+    getCommentById: build.query<Comment, number>({
+      query: (id) => `comments/${id}`,
+      providesTags: (result, error, id) => [{ type: "Comments", id }],
+    }),
+    createComment: build.mutation<Comment, Partial<Comment>>({
+      query: (comment) => ({
+        url: "comments",
+        method: "POST",
+        body: comment,
+      }),
+      invalidatesTags: ["Comments", "Tasks"],
+    }),
+    updateComment: build.mutation<Comment, { id: number; data: Partial<Comment> }>({
+      query: ({ id, data }) => ({
+        url: `comments/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        { type: "Comments", id },
+        "Comments",
+      ],
+    }),
+    deleteComment: build.mutation<void, number>({
+      query: (id) => ({
+        url: `comments/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Comments", "Tasks"],
+    }),
+    getAttachments: build.query<Attachment[], { taskId?: number }>({
+      query: ({ taskId }) =>
+        taskId ? `attachments?taskId=${taskId}` : "attachments",
+      providesTags: (result) =>
+        result
+          ? result.map(({ id }) => ({ type: "Attachments" as const, id }))
+          : [{ type: "Attachments" as const }],
+    }),
+    getAttachmentById: build.query<Attachment, number>({
+      query: (id) => `attachments/${id}`,
+      providesTags: (result, error, id) => [{ type: "Attachments", id }],
+    }),
+    createAttachment: build.mutation<Attachment, Partial<Attachment>>({
+      query: (attachment) => ({
+        url: "attachments",
+        method: "POST",
+        body: attachment,
+      }),
+      invalidatesTags: ["Attachments", "Tasks"],
+    }),
+    updateAttachment: build.mutation<
+      Attachment,
+      { id: number; data: Partial<Attachment> }
+    >({
+      query: ({ id, data }) => ({
+        url: `attachments/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        { type: "Attachments", id },
+        "Attachments",
+      ],
+    }),
+    deleteAttachment: build.mutation<void, number>({
+      query: (id) => ({
+        url: `attachments/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Attachments", "Tasks"],
     }),
     search: build.query<SearchResults, string>({
       query: (query) => `search?query=${query}`,
@@ -167,13 +317,32 @@ export const api = createApi({
 
 export const {
   useGetProjectsQuery,
+  useGetProjectByIdQuery,
   useCreateProjectMutation,
+  useUpdateProjectMutation,
+  useDeleteProjectMutation,
   useGetTasksQuery,
+  useGetTaskByIdQuery,
   useCreateTaskMutation,
+  useUpdateTaskMutation,
   useUpdateTaskStatusMutation,
-  useSearchQuery,
+  useDeleteTaskMutation,
+  useGetTasksByUserQuery,
   useGetUsersQuery,
   useGetTeamsQuery,
-  useGetTasksByUserQuery,
-  useGetAuthUserQuery,
+  useGetTeamByIdQuery,
+  useCreateTeamMutation,
+  useUpdateTeamMutation,
+  useDeleteTeamMutation,
+  useGetCommentsQuery,
+  useGetCommentByIdQuery,
+  useCreateCommentMutation,
+  useUpdateCommentMutation,
+  useDeleteCommentMutation,
+  useGetAttachmentsQuery,
+  useGetAttachmentByIdQuery,
+  useCreateAttachmentMutation,
+  useUpdateAttachmentMutation,
+  useDeleteAttachmentMutation,
+  useSearchQuery,
 } = api;

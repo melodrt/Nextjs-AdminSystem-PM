@@ -2,8 +2,9 @@
 
 import { useAppDispatch, useAppSelector } from "@/app/redux";
 import { setIsSidebarCollapsed } from "@/state";
-import { useGetAuthUserQuery, useGetProjectsQuery } from "@/state/api";
-import { signOut } from "aws-amplify/auth";
+import { useGetProjectsQuery } from "@/state/api";
+import { useAuth } from "@/contexts/AuthContext";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   AlertOctagon,
@@ -33,20 +34,17 @@ const Sidebar = () => {
 
   const { data: projects } = useGetProjectsQuery();
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const isSidebarCollapsed = useAppSelector(
     (state) => state.global.isSidebarCollapsed,
   );
 
-  const { data: currentUser } = useGetAuthUserQuery({});
-  const handleSignOut = async () => {
-    try {
-      await signOut();
-    } catch (error) {
-      console.error("Error signing out: ", error);
-    }
+  const { user, logout } = useAuth();
+  
+  const handleSignOut = () => {
+    logout();
+    router.push("/login");
   };
-  if (!currentUser) return null;
-  const currentUserDetails = currentUser?.userDetails;
 
   const sidebarClassNames = `fixed flex flex-col h-[100%] justify-between shadow-xl
     transition-all duration-300 h-full z-40 dark:bg-black overflow-y-auto bg-white
@@ -161,32 +159,36 @@ const Sidebar = () => {
           </>
         )}
       </div>
-      <div className="z-10 mt-32 flex w-full flex-col items-center gap-4 bg-white px-8 py-4 dark:bg-black md:hidden">
-        <div className="flex w-full items-center">
-          <div className="align-center flex h-9 w-9 justify-center">
-            {!!currentUserDetails?.profilePictureUrl ? (
-              <Image
-                src={`https://pm-s3-images.s3.us-east-2.amazonaws.com/${currentUserDetails?.profilePictureUrl}`}
-                alt={currentUserDetails?.username || "User Profile Picture"}
-                width={100}
-                height={50}
-                className="h-full rounded-full object-cover"
-              />
-            ) : (
-              <User className="h-6 w-6 cursor-pointer self-center rounded-full dark:text-white" />
-            )}
+      {user && (
+        <div className="z-10 mt-auto flex w-full flex-col items-center gap-4 bg-white px-8 py-4 dark:bg-black border-t border-gray-200 dark:border-gray-800">
+          <div className="flex w-full items-center justify-between">
+            <div className="flex items-center">
+              <div className="align-center flex h-9 w-9 justify-center">
+                {user.profilePictureUrl ? (
+                  <Image
+                    src={user.profilePictureUrl}
+                    alt={user.username || "User Profile Picture"}
+                    width={36}
+                    height={36}
+                    className="h-full rounded-full object-cover"
+                  />
+                ) : (
+                  <User className="h-6 w-6 cursor-pointer self-center rounded-full dark:text-white" />
+                )}
+              </div>
+              <span className="mx-3 text-sm text-gray-800 dark:text-white">
+                {user.username}
+              </span>
+            </div>
+            <button
+              className="rounded bg-red-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-600 transition-colors"
+              onClick={handleSignOut}
+            >
+              Cerrar Sesión
+            </button>
           </div>
-          <span className="mx-3 text-gray-800 dark:text-white">
-            {currentUserDetails?.username}
-          </span>
-          <button
-            className="self-start rounded bg-blue-400 px-4 py-2 text-xs font-bold text-white hover:bg-blue-500 md:block"
-            onClick={handleSignOut}
-          >
-            Sign out
-          </button>
         </div>
-      </div>
+      )}
     </div>
   );
 };

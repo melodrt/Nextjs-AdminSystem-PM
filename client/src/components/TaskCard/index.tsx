@@ -1,15 +1,23 @@
 import { Task } from "@/state/api";
 import { format } from "date-fns";
 import Image from "next/image";
-import React from "react";
+import React, { useState } from "react";
+import TaskDetailModal from "@/components/TaskDetailModal";
 
 type Props = {
   task: Task;
+  currentUserId?: number;
 };
 
-const TaskCard = ({ task }: Props) => {
+const TaskCard = ({ task, currentUserId }: Props) => {
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+
   return (
-    <div className="mb-3 rounded bg-white p-4 shadow dark:bg-dark-secondary dark:text-white">
+    <>
+      <div
+        className="mb-3 cursor-pointer rounded bg-white p-4 shadow transition hover:shadow-lg dark:bg-dark-secondary dark:text-white"
+        onClick={() => setIsDetailModalOpen(true)}
+      >
       {task.attachments && task.attachments.length > 0 && (
         <div>
           <strong>Attachments:</strong>
@@ -61,7 +69,26 @@ const TaskCard = ({ task }: Props) => {
         <strong>Assignee:</strong>{" "}
         {task.assignee ? task.assignee.username : "Unassigned"}
       </p>
+      {task.comments && task.comments.length > 0 && (
+        <p className="mt-2 text-sm text-gray-500 dark:text-neutral-400">
+          💬 {task.comments.length} comentario
+          {task.comments.length !== 1 ? "s" : ""}
+        </p>
+      )}
+      {task.attachments && task.attachments.length > 0 && (
+        <p className="mt-1 text-sm text-gray-500 dark:text-neutral-400">
+          📎 {task.attachments.length} adjunto
+          {task.attachments.length !== 1 ? "s" : ""}
+        </p>
+      )}
     </div>
+      <TaskDetailModal
+        taskId={task.id}
+        isOpen={isDetailModalOpen}
+        onClose={() => setIsDetailModalOpen(false)}
+        currentUserId={currentUserId}
+      />
+    </>
   );
 };
 
