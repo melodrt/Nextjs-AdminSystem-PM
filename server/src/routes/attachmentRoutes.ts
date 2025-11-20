@@ -14,6 +14,7 @@ import {
   updateAttachmentSchema,
   idParamSchema,
 } from "../validations/schemas";
+import { writeLimiter } from "../middleware/rateLimiter";
 
 const router = Router();
 
@@ -21,10 +22,11 @@ const router = Router();
 router.get("/", optionalAuth, getAttachments);
 router.get("/:id", optionalAuth, validateParams(idParamSchema), getAttachmentById);
 // POST requiere autenticación
-router.post("/", authenticate, validateBody(createAttachmentSchema), createAttachment);
+router.post("/", writeLimiter, authenticate, validateBody(createAttachmentSchema), createAttachment);
 // PUT requiere autenticación y verificación de propiedad
 router.put(
   "/:id",
+  writeLimiter,
   authenticate,
   validateParams(idParamSchema),
   checkAttachmentOwnership,
@@ -34,6 +36,7 @@ router.put(
 // DELETE requiere autenticación y verificación de propiedad
 router.delete(
   "/:id",
+  writeLimiter,
   authenticate,
   validateParams(idParamSchema),
   checkAttachmentOwnership,

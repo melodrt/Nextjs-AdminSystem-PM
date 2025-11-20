@@ -49,7 +49,10 @@ const HomePage = () => {
   if (tasksLoading || isProjectsLoading) {
     return (
       <div className="container flex h-full w-full items-center justify-center bg-gray-100 bg-transparent p-8">
-        <div className="text-lg dark:text-white">Cargando datos...</div>
+        <div className="text-center">
+          <div className="mb-4 h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-blue-600 mx-auto"></div>
+          <p className="text-lg dark:text-white">Cargando datos...</p>
+        </div>
       </div>
     );
   }
@@ -79,7 +82,7 @@ const HomePage = () => {
     count: priorityCount[key],
   }));
 
-  const statusCount = projectsData.reduce(
+  const projectStatusCount = projectsData.reduce(
     (acc: Record<string, number>, project: Project) => {
       const status = project.endDate ? "Completed" : "Active";
       acc[status] = (acc[status] || 0) + 1;
@@ -88,9 +91,9 @@ const HomePage = () => {
     {},
   );
 
-  const projectStatus = Object.keys(statusCount).map((key) => ({
+  const projectStatus = Object.keys(projectStatusCount).map((key) => ({
     name: key,
-    count: statusCount[key],
+    count: projectStatusCount[key],
   }));
 
   const chartColors = isDarkMode
@@ -107,9 +110,69 @@ const HomePage = () => {
         text: "#000000",
       };
 
+  // Calcular estadísticas adicionales
+  const totalTasks = tasksData.length;
+  const completedTasks = tasksData.filter(
+    (task) => task.status === "Completed"
+  ).length;
+  const inProgressTasks = tasksData.filter(
+    (task) => task.status === "Work In Progress"
+  ).length;
+  const totalProjects = projectsData.length;
+  const activeProjects = projectsData.filter((p) => !p.endDate).length;
+
+  const taskStatusCount = tasksData.reduce(
+    (acc: Record<string, number>, task: Task) => {
+      const status = task.status || "Sin estado";
+      acc[status] = (acc[status] || 0) + 1;
+      return acc;
+    },
+    {}
+  );
+
+  const taskStatusData = Object.keys(taskStatusCount).map((key) => ({
+    name: key,
+    count: taskStatusCount[key],
+  }));
+
   return (
-    <div className="container h-full w-[100%] bg-gray-100 bg-transparent p-8">
+    <div className="container h-full w-[100%] bg-gray-100 bg-transparent p-4 md:p-8">
       <Header name="Project Management Dashboard" />
+      
+      {/* Tarjetas de estadísticas */}
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-lg bg-white p-4 shadow dark:bg-dark-secondary">
+          <h4 className="text-sm font-medium text-gray-600 dark:text-gray-400">
+            Total Tareas
+          </h4>
+          <p className="mt-2 text-3xl font-bold dark:text-white">{totalTasks}</p>
+        </div>
+        <div className="rounded-lg bg-white p-4 shadow dark:bg-dark-secondary">
+          <h4 className="text-sm font-medium text-gray-600 dark:text-gray-400">
+            Tareas Completadas
+          </h4>
+          <p className="mt-2 text-3xl font-bold text-green-600 dark:text-green-400">
+            {completedTasks}
+          </p>
+        </div>
+        <div className="rounded-lg bg-white p-4 shadow dark:bg-dark-secondary">
+          <h4 className="text-sm font-medium text-gray-600 dark:text-gray-400">
+            En Progreso
+          </h4>
+          <p className="mt-2 text-3xl font-bold text-blue-600 dark:text-blue-400">
+            {inProgressTasks}
+          </p>
+        </div>
+        <div className="rounded-lg bg-white p-4 shadow dark:bg-dark-secondary">
+          <h4 className="text-sm font-medium text-gray-600 dark:text-gray-400">
+            Proyectos Activos
+          </h4>
+          <p className="mt-2 text-3xl font-bold dark:text-white">
+            {activeProjects}/{totalProjects}
+          </p>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="rounded-lg bg-white p-4 shadow dark:bg-dark-secondary">
           <h3 className="mb-4 text-lg font-semibold dark:text-white">
@@ -151,6 +214,29 @@ const HomePage = () => {
               <Tooltip />
               <Legend />
             </PieChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="rounded-lg bg-white p-4 shadow dark:bg-dark-secondary">
+          <h3 className="mb-4 text-lg font-semibold dark:text-white">
+            Distribución por Estado
+          </h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={taskStatusData}>
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke={chartColors.barGrid}
+              />
+              <XAxis dataKey="name" stroke={chartColors.text} />
+              <YAxis stroke={chartColors.text} />
+              <Tooltip
+                contentStyle={{
+                  width: "min-content",
+                  height: "min-content",
+                }}
+              />
+              <Legend />
+              <Bar dataKey="count" fill={chartColors.bar} />
+            </BarChart>
           </ResponsiveContainer>
         </div>
         <div className="rounded-lg bg-white p-4 shadow dark:bg-dark-secondary md:col-span-2">

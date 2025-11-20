@@ -117,9 +117,30 @@ const LoginPage = () => {
         window.location.href = "/";
       }
     } catch (err: any) {
-      setError(
-        err.data?.message || err.message || "Error al iniciar sesión"
-      );
+      console.error("Error al iniciar sesión:", err);
+      
+      // Manejar diferentes tipos de errores
+      let errorMessage = "Error al iniciar sesión";
+      
+      if (err.data) {
+        // Error del servidor con estructura
+        if (err.data.error) {
+          errorMessage = err.data.error;
+        } else if (err.data.message) {
+          errorMessage = err.data.message;
+        } else if (typeof err.data === "string") {
+          errorMessage = err.data;
+        }
+      } else if (err.message) {
+        errorMessage = err.message;
+      }
+      
+      // Si es un error de rate limiting, mostrar mensaje específico
+      if (err.status === 429 || err.originalStatus === 429) {
+        errorMessage = "Demasiados intentos. Por favor espera unos minutos antes de intentar de nuevo.";
+      }
+      
+      setError(errorMessage);
     }
   };
 

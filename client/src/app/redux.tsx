@@ -10,6 +10,7 @@ import globalReducer from "@/state";
 import { api } from "@/state/api";
 import { authApi } from "@/state/authApi";
 import { setupListeners } from "@reduxjs/toolkit/query";
+import { rtkQueryToast } from "@/middleware/rtkQueryToast";
 
 import {
   persistStore,
@@ -65,7 +66,7 @@ export const makeStore = () => {
         serializableCheck: {
           ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
         },
-      }).concat(api.middleware, authApi.middleware),
+      }).concat(api.middleware, authApi.middleware, rtkQueryToast),
   });
 };
 

@@ -4,6 +4,7 @@ import bodyParser from "body-parser";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
+import swaggerUi from "swagger-ui-express";
 /* ROUTE IMPORTS */
 import authRoutes from "./routes/authRoutes";
 import projectRoutes from "./routes/projectRoutes";
@@ -15,6 +16,8 @@ import commentRoutes from "./routes/commentRoutes";
 import attachmentRoutes from "./routes/attachmentRoutes";
 /* MIDDLEWARE IMPORTS */
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
+import { generalLimiter } from "./middleware/rateLimiter";
+import { swaggerSpec } from "./config/swagger";
 
 /* CONFIGURATIONS */
 dotenv.config();
@@ -35,10 +38,16 @@ app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: false }));
 app.use(cors());
 
+// Aplicar rate limiting general a todas las rutas
+app.use(generalLimiter);
+
 /* ROUTES */
 app.get("/", (req, res) => {
   res.send("This is home route");
 });
+
+// Documentación de API
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Rutas públicas
 app.use("/auth", authRoutes);

@@ -14,6 +14,7 @@ import {
   updateTeamSchema,
   idParamSchema,
 } from "../validations/schemas";
+import { writeLimiter } from "../middleware/rateLimiter";
 
 const router = Router();
 
@@ -21,10 +22,11 @@ const router = Router();
 router.get("/", optionalAuth, getTeams);
 router.get("/:id", optionalAuth, validateParams(idParamSchema), getTeamById);
 // POST solo para admin y pm
-router.post("/", authenticate, authorize("admin", "pm"), validateBody(createTeamSchema), createTeam);
+router.post("/", writeLimiter, authenticate, authorize("admin", "pm"), validateBody(createTeamSchema), createTeam);
 // PUT solo para admin y pm
 router.put(
   "/:id",
+  writeLimiter,
   authenticate,
   authorize("admin", "pm"),
   validateParams(idParamSchema),
@@ -32,6 +34,6 @@ router.put(
   updateTeam
 );
 // DELETE solo para admin
-router.delete("/:id", authenticate, authorize("admin"), validateParams(idParamSchema), deleteTeam);
+router.delete("/:id", writeLimiter, authenticate, authorize("admin"), validateParams(idParamSchema), deleteTeam);
 
 export default router;

@@ -19,6 +19,7 @@ import {
   userIdParamSchema,
   taskIdParamSchema,
 } from "../validations/schemas";
+import { writeLimiter } from "../middleware/rateLimiter";
 
 const router = Router();
 
@@ -27,10 +28,11 @@ router.get("/", optionalAuth, getTasks);
 router.get("/user/:userId", authenticate, validateParams(userIdParamSchema), getUserTasks);
 router.get("/:id", optionalAuth, validateParams(idParamSchema), getTaskById);
 // POST requiere autenticación
-router.post("/", authenticate, validateBody(createTaskSchema), createTask);
+router.post("/", writeLimiter, authenticate, validateBody(createTaskSchema), createTask);
 // PUT requiere autenticación y verificación de propiedad
 router.put(
   "/:id",
+  writeLimiter,
   authenticate,
   validateParams(idParamSchema),
   checkTaskOwnership,
@@ -40,6 +42,7 @@ router.put(
 // PATCH requiere autenticación y verificación de propiedad
 router.patch(
   "/:taskId/status",
+  writeLimiter,
   authenticate,
   validateParams(taskIdParamSchema),
   checkTaskOwnership,
@@ -49,6 +52,7 @@ router.patch(
 // DELETE requiere autenticación, verificación de propiedad y rol admin/pm
 router.delete(
   "/:id",
+  writeLimiter,
   authenticate,
   authorize("admin", "pm"),
   validateParams(idParamSchema),
