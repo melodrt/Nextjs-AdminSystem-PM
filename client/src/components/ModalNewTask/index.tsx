@@ -2,6 +2,7 @@ import Modal from "@/components/Modal";
 import { Priority, Status, useCreateTaskMutation } from "@/state/api";
 import React, { useState } from "react";
 import { formatISO } from "date-fns";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type Props = {
   isOpen: boolean;
@@ -10,6 +11,7 @@ type Props = {
 };
 
 const ModalNewTask = ({ isOpen, onClose, id = null }: Props) => {
+  const { t } = useLanguage();
   const [createTask, { isLoading }] = useCreateTaskMutation();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -57,7 +59,7 @@ const ModalNewTask = ({ isOpen, onClose, id = null }: Props) => {
     "w-full rounded border border-gray-300 p-2 shadow-sm dark:border-dark-tertiary dark:bg-dark-tertiary dark:text-white dark:focus:outline-none";
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} name="Create New Task">
+    <Modal isOpen={isOpen} onClose={onClose} name={t("task.createNew")}>
       <form
         className="mt-4 space-y-6"
         onSubmit={(e) => {
@@ -68,13 +70,13 @@ const ModalNewTask = ({ isOpen, onClose, id = null }: Props) => {
         <input
           type="text"
           className={inputStyles}
-          placeholder="Title"
+          placeholder={t("task.title")}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
         <textarea
           className={inputStyles}
-          placeholder="Description"
+          placeholder={t("task.description")}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
@@ -86,11 +88,11 @@ const ModalNewTask = ({ isOpen, onClose, id = null }: Props) => {
               setStatus(Status[e.target.value as keyof typeof Status])
             }
           >
-            <option value="">Select Status</option>
-            <option value={Status.ToDo}>To Do</option>
-            <option value={Status.WorkInProgress}>Work In Progress</option>
-            <option value={Status.UnderReview}>Under Review</option>
-            <option value={Status.Completed}>Completed</option>
+            <option value="">{t("task.selectStatus")}</option>
+            <option value={Status.ToDo}>{t("status.toDo")}</option>
+            <option value={Status.WorkInProgress}>{t("status.workInProgress")}</option>
+            <option value={Status.UnderReview}>{t("status.underReview")}</option>
+            <option value={Status.Completed}>{t("status.completed")}</option>
           </select>
           <select
             className={selectStyles}
@@ -99,18 +101,18 @@ const ModalNewTask = ({ isOpen, onClose, id = null }: Props) => {
               setPriority(Priority[e.target.value as keyof typeof Priority])
             }
           >
-            <option value="">Select Priority</option>
-            <option value={Priority.Urgent}>Urgent</option>
-            <option value={Priority.High}>High</option>
-            <option value={Priority.Medium}>Medium</option>
-            <option value={Priority.Low}>Low</option>
-            <option value={Priority.Backlog}>Backlog</option>
+            <option value="">{t("task.selectPriority")}</option>
+            <option value={Priority.Urgent}>{t("priority.urgent")}</option>
+            <option value={Priority.High}>{t("priority.high")}</option>
+            <option value={Priority.Medium}>{t("priority.medium")}</option>
+            <option value={Priority.Low}>{t("priority.low")}</option>
+            <option value={Priority.Backlog}>{t("priority.backlog")}</option>
           </select>
         </div>
         <input
           type="text"
           className={inputStyles}
-          placeholder="Tags (comma separated)"
+          placeholder={t("task.tags")}
           value={tags}
           onChange={(e) => setTags(e.target.value)}
         />
@@ -119,12 +121,14 @@ const ModalNewTask = ({ isOpen, onClose, id = null }: Props) => {
           <input
             type="date"
             className={inputStyles}
+            placeholder={t("task.startDate")}
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
           />
           <input
             type="date"
             className={inputStyles}
+            placeholder={t("task.endDate")}
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
           />
@@ -132,14 +136,14 @@ const ModalNewTask = ({ isOpen, onClose, id = null }: Props) => {
         <input
           type="text"
           className={inputStyles}
-          placeholder="Author User ID"
+          placeholder={t("task.authorUserId")}
           value={authorUserId}
           onChange={(e) => setAuthorUserId(e.target.value)}
         />
         <input
           type="text"
           className={inputStyles}
-          placeholder="Assigned User ID"
+          placeholder={t("task.assignedUserId")}
           value={assignedUserId}
           onChange={(e) => setAssignedUserId(e.target.value)}
         />
@@ -147,7 +151,7 @@ const ModalNewTask = ({ isOpen, onClose, id = null }: Props) => {
           <input
             type="text"
             className={inputStyles}
-            placeholder="ProjectId"
+            placeholder={t("task.projectId")}
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
           />
@@ -159,7 +163,7 @@ const ModalNewTask = ({ isOpen, onClose, id = null }: Props) => {
           }`}
           disabled={!isFormValid() || isLoading}
         >
-          {isLoading ? "Creating..." : "Create Task"}
+          {isLoading ? t("task.creating") : t("task.create")}
         </button>
       </form>
     </Modal>

@@ -8,6 +8,7 @@ import {
   Team,
 } from "@/state/api";
 import { showToast } from "@/lib/toast";
+import { useLanguage } from "@/contexts/LanguageContext";
 import React, { useState, useEffect } from "react";
 
 type Props = {
@@ -17,6 +18,7 @@ type Props = {
 };
 
 const ModalNewTeam = ({ isOpen, onClose, team = null }: Props) => {
+  const { t } = useLanguage();
   const [createTeam, { isLoading: isCreating }] = useCreateTeamMutation();
   const [updateTeam, { isLoading: isUpdating }] = useUpdateTeamMutation();
   const { data: users } = useGetUsersQuery();
@@ -48,11 +50,11 @@ const ModalNewTeam = ({ isOpen, onClose, team = null }: Props) => {
     const newErrors: { teamName?: string } = {};
     
     if (!teamName.trim()) {
-      newErrors.teamName = "El nombre del equipo es requerido";
+      newErrors.teamName = t("team.nameRequired");
     } else if (teamName.trim().length < 3) {
-      newErrors.teamName = "El nombre debe tener al menos 3 caracteres";
+      newErrors.teamName = t("team.nameMinLength");
     } else if (teamName.trim().length > 100) {
-      newErrors.teamName = "El nombre no puede tener más de 100 caracteres";
+      newErrors.teamName = t("team.nameMaxLength");
     }
     
     setErrors(newErrors);
@@ -75,15 +77,15 @@ const ModalNewTeam = ({ isOpen, onClose, team = null }: Props) => {
 
       if (isEditMode && team) {
         await updateTeam({ id: team.id, data: teamData }).unwrap();
-        showToast.success("Equipo actualizado exitosamente");
+        showToast.success(t("team.updateSuccess"));
       } else {
         await createTeam(teamData).unwrap();
-        showToast.success("Equipo creado exitosamente");
+        showToast.success(t("team.createSuccess"));
       }
       
       onClose();
     } catch (error: any) {
-      const errorMessage = error?.data?.message || error?.message || "Error al guardar el equipo";
+      const errorMessage = error?.data?.message || error?.message || t("team.saveError");
       showToast.error(errorMessage);
     }
   };
@@ -97,17 +99,17 @@ const ModalNewTeam = ({ isOpen, onClose, team = null }: Props) => {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      name={isEditMode ? "Editar Equipo" : "Crear Nuevo Equipo"}
+      name={isEditMode ? t("team.edit") : t("team.createNew")}
     >
       <form onSubmit={handleSubmit} className="mt-4 space-y-6">
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Nombre del Equipo *
+            {t("team.name")} *
           </label>
           <input
             type="text"
             className={selectStyles}
-            placeholder="Nombre del equipo"
+            placeholder={t("team.name")}
             value={teamName}
             onChange={(e) => {
               setTeamName(e.target.value);
@@ -126,7 +128,7 @@ const ModalNewTeam = ({ isOpen, onClose, team = null }: Props) => {
 
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Product Owner
+            {t("team.productOwner")}
           </label>
           <select
             className={inputStyles}
@@ -137,7 +139,7 @@ const ModalNewTeam = ({ isOpen, onClose, team = null }: Props) => {
               )
             }
           >
-            <option value="">Seleccionar Product Owner</option>
+            <option value="">{t("team.selectProductOwner")}</option>
             {users?.map((user) => (
               <option key={user.userId} value={user.userId}>
                 {user.username} {user.email ? `(${user.email})` : ""}
@@ -148,7 +150,7 @@ const ModalNewTeam = ({ isOpen, onClose, team = null }: Props) => {
 
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Project Manager
+            {t("team.projectManager")}
           </label>
           <select
             className={inputStyles}
@@ -159,7 +161,7 @@ const ModalNewTeam = ({ isOpen, onClose, team = null }: Props) => {
               )
             }
           >
-            <option value="">Seleccionar Project Manager</option>
+            <option value="">{t("team.selectProjectManager")}</option>
             {users?.map((user) => (
               <option key={user.userId} value={user.userId}>
                 {user.username} {user.email ? `(${user.email})` : ""}
@@ -175,7 +177,7 @@ const ModalNewTeam = ({ isOpen, onClose, team = null }: Props) => {
             className="flex-1 rounded-md border border-gray-300 bg-white px-4 py-2 text-base font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
             disabled={isLoading}
           >
-            Cancelar
+            {t("general.cancel")}
           </button>
           <button
             type="submit"
@@ -186,11 +188,11 @@ const ModalNewTeam = ({ isOpen, onClose, team = null }: Props) => {
           >
             {isLoading
               ? isEditMode
-                ? "Guardando..."
-                : "Creando..."
+                ? t("team.saving")
+                : t("team.creating")
               : isEditMode
-              ? "Guardar Cambios"
-              : "Crear Equipo"}
+              ? t("team.save")
+              : t("team.create")}
           </button>
         </div>
       </form>

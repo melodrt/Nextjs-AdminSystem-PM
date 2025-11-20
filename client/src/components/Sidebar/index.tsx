@@ -4,6 +4,7 @@ import { useAppDispatch, useAppSelector } from "@/app/redux";
 import { setIsSidebarCollapsed } from "@/state";
 import { useGetProjectsQuery } from "@/state/api";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -38,6 +39,7 @@ const Sidebar = () => {
   const isSidebarCollapsed = useAppSelector(
     (state) => state.global.isSidebarCollapsed,
   );
+  const { t } = useLanguage();
 
   const { user, logout } = useAuth();
   
@@ -84,18 +86,18 @@ const Sidebar = () => {
             </h3>
             <div className="mt-1 flex items-start gap-2">
               <LockIcon className="mt-[0.1rem] h-3 w-3 text-gray-500 dark:text-gray-400" />
-              <p className="text-xs text-gray-500">Private</p>
+              <p className="text-xs text-gray-500">{t("general.private")}</p>
             </div>
           </div>
         </div>
         {/* NAVBAR LINKS */}
         <nav className="z-10 w-full">
-          <SidebarLink icon={Home} label="Home" href="/" />
-          <SidebarLink icon={Briefcase} label="Timeline" href="/timeline" />
-          <SidebarLink icon={Search} label="Search" href="/search" />
-          <SidebarLink icon={Settings} label="Settings" href="/settings" />
-          <SidebarLink icon={User} label="Users" href="/users" />
-          <SidebarLink icon={Users} label="Teams" href="/teams" />
+          <SidebarLink icon={Home} label={t("home")} href="/" />
+          <SidebarLink icon={Briefcase} label={t("timeline")} href="/timeline" />
+          <SidebarLink icon={Search} label={t("search")} href="/search" />
+          <SidebarLink icon={Settings} label={t("settings")} href="/settings" />
+          <SidebarLink icon={User} label={t("users")} href="/users" />
+          <SidebarLink icon={Users} label={t("teams")} href="/teams" />
         </nav>
 
         {/* PROJECTS LINKS */}
@@ -103,7 +105,7 @@ const Sidebar = () => {
           onClick={() => setShowProjects((prev) => !prev)}
           className="flex w-full items-center justify-between px-8 py-3 text-gray-500"
         >
-          <span className="">Projects</span>
+          <span className="">{t("projects")}</span>
           {showProjects ? (
             <ChevronUp className="h-5 w-5" />
           ) : (
@@ -126,7 +128,7 @@ const Sidebar = () => {
           onClick={() => setShowPriority((prev) => !prev)}
           className="flex w-full items-center justify-between px-8 py-3 text-gray-500"
         >
-          <span className="">Priority</span>
+          <span className="">{t("priority")}</span>
           {showPriority ? (
             <ChevronUp className="h-5 w-5" />
           ) : (
@@ -137,23 +139,23 @@ const Sidebar = () => {
           <>
             <SidebarLink
               icon={AlertCircle}
-              label="Urgent"
+              label={t("priority.urgent")}
               href="/priority/urgent"
             />
             <SidebarLink
               icon={ShieldAlert}
-              label="High"
+              label={t("priority.high")}
               href="/priority/high"
             />
             <SidebarLink
               icon={AlertTriangle}
-              label="Medium"
+              label={t("priority.medium")}
               href="/priority/medium"
             />
-            <SidebarLink icon={AlertOctagon} label="Low" href="/priority/low" />
+            <SidebarLink icon={AlertOctagon} label={t("priority.low")} href="/priority/low" />
             <SidebarLink
               icon={Layers3}
-              label="Backlog"
+              label={t("priority.backlog")}
               href="/priority/backlog"
             />
           </>
@@ -184,7 +186,7 @@ const Sidebar = () => {
               className="rounded bg-red-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-600 transition-colors"
               onClick={handleSignOut}
             >
-              Cerrar Sesión
+              {t("general.signOut")}
             </button>
           </div>
         </div>

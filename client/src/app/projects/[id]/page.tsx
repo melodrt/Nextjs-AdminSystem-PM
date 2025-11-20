@@ -7,6 +7,7 @@ import List from "../ListView";
 import Timeline from "../TimelineView";
 import Table from "../TableView";
 import ModalNewTask from "@/components/ModalNewTask";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type Props = {
   params: { id: string };
@@ -14,7 +15,8 @@ type Props = {
 
 const Project = ({ params }: Props) => {
   const { id } = params;
-  const [activeTab, setActiveTab] = useState("Board");
+  const { t } = useLanguage();
+  const [activeTab, setActiveTab] = useState(t("view.board"));
   const [isModalNewTaskOpen, setIsModalNewTaskOpen] = useState(false);
 
   return (
@@ -25,16 +27,16 @@ const Project = ({ params }: Props) => {
         id={id}
       />
       <ProjectHeader activeTab={activeTab} setActiveTab={setActiveTab} />
-      {activeTab === "Board" && (
+      {activeTab === t("view.board") && (
         <Board id={id} setIsModalNewTaskOpen={setIsModalNewTaskOpen} />
       )}
-      {activeTab === "List" && (
+      {activeTab === t("view.list") && (
         <List id={id} setIsModalNewTaskOpen={setIsModalNewTaskOpen} />
       )}
-      {activeTab === "Timeline" && (
+      {activeTab === t("view.timeline") && (
         <Timeline id={id} setIsModalNewTaskOpen={setIsModalNewTaskOpen} />
       )}
-      {activeTab === "Table" && (
+      {activeTab === t("view.table") && (
         <Table id={id} setIsModalNewTaskOpen={setIsModalNewTaskOpen} />
       )}
     </div>

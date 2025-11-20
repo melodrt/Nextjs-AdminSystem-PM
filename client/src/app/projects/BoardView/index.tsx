@@ -1,5 +1,6 @@
 import { useGetTasksQuery, useUpdateTaskStatusMutation } from "@/state/api";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import React, { useState } from "react";
 import { DndProvider, useDrag, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
@@ -24,7 +25,16 @@ const BoardView = ({ id, setIsModalNewTaskOpen }: BoardProps) => {
   } = useGetTasksQuery({ projectId: Number(id) });
   const [updateTaskStatus] = useUpdateTaskStatusMutation();
   const { user: currentUser } = useAuth();
+  const { t } = useLanguage();
   const currentUserId = currentUser?.userId;
+
+  // Mapeo de estados traducidos
+  const statusLabels: Record<string, string> = {
+    "To Do": t("status.toDo"),
+    "Work In Progress": t("status.workInProgress"),
+    "Under Review": t("status.underReview"),
+    "Completed": t("status.completed"),
+  };
 
   const moveTask = (taskId: number, toStatus: string) => {
     updateTaskStatus({ taskId, status: toStatus });
@@ -113,7 +123,7 @@ const TaskColumn = ({
         />
         <div className="flex w-full items-center justify-between rounded-e-lg bg-white px-5 py-4 dark:bg-dark-secondary">
           <h3 className="flex items-center text-lg font-semibold dark:text-white">
-            {status}{" "}
+            {statusLabels[status] || status}{" "}
             <span
               className="ml-2 inline-block rounded-full bg-gray-200 p-1 text-center text-sm leading-none dark:bg-dark-tertiary"
               style={{ width: "1.5rem", height: "1.5rem" }}
@@ -170,6 +180,14 @@ const Task = ({ task, currentUserId }: TaskProps) => {
 
   const numberOfComments = (task.comments && task.comments.length) || 0;
 
+  const priorityLabels: Record<string, string> = {
+    "Urgent": "Urgente",
+    "High": "Alta",
+    "Medium": "Media",
+    "Low": "Baja",
+    "Backlog": "Pendiente",
+  };
+
   const PriorityTag = ({ priority }: { priority: TaskType["priority"] }) => (
     <div
       className={`rounded-full px-2 py-1 text-xs font-semibold ${
@@ -184,7 +202,7 @@ const Task = ({ task, currentUserId }: TaskProps) => {
                 : "bg-gray-200 text-gray-700"
       }`}
     >
-      {priority}
+      {priorityLabels[priority || ""] || priority}
     </div>
   );
 

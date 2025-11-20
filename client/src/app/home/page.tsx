@@ -9,6 +9,7 @@ import {
 } from "@/state/api";
 import React from "react";
 import { useAppSelector } from "../redux";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { DataGrid, GridColDef } from "@mui/x-data-grid";
 import Header from "@/components/Header";
 import {
@@ -26,11 +27,12 @@ import {
 } from "recharts";
 import { dataGridClassNames, dataGridSxStyles } from "@/lib/utils";
 
-const taskColumns: GridColDef[] = [
-  { field: "title", headerName: "Title", width: 200 },
-  { field: "status", headerName: "Status", width: 150 },
-  { field: "priority", headerName: "Priority", width: 150 },
-  { field: "dueDate", headerName: "Due Date", width: 150 },
+// Función para obtener las columnas traducidas
+const getTaskColumns = (t: (key: string) => string): GridColDef[] => [
+  { field: "title", headerName: t("task.title"), width: 200 },
+  { field: "status", headerName: t("task.status"), width: 150 },
+  { field: "priority", headerName: t("task.priority"), width: 150 },
+  { field: "dueDate", headerName: t("task.dueDate"), width: 150 },
 ];
 
 const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042"];
@@ -45,6 +47,7 @@ const HomePage = () => {
     useGetProjectsQuery();
 
   const isDarkMode = useAppSelector((state) => state.global.isDarkMode);
+  const { t, language } = useLanguage();
 
   if (tasksLoading || isProjectsLoading) {
     return (
@@ -135,21 +138,53 @@ const HomePage = () => {
     count: taskStatusCount[key],
   }));
 
+  const taskColumns = getTaskColumns(t);
+
+  // Traducir estados en los datos
+  const translatedTaskStatusData = taskStatusData.map((item) => {
+    const statusMap: Record<string, string> = {
+      "To Do": t("status.toDo"),
+      "Work In Progress": t("status.workInProgress"),
+      "Under Review": t("status.underReview"),
+      "Completed": t("status.completed"),
+      "Sin estado": language === "es" ? "Sin estado" : "No status",
+    };
+    return {
+      ...item,
+      name: statusMap[item.name] || item.name,
+    };
+  });
+
+  // Traducir prioridades en los datos
+  const translatedTaskDistribution = taskDistribution.map((item) => {
+    const priorityMap: Record<string, string> = {
+      "Urgent": t("priority.urgent"),
+      "High": t("priority.high"),
+      "Medium": t("priority.medium"),
+      "Low": t("priority.low"),
+      "Backlog": t("priority.backlog"),
+    };
+    return {
+      ...item,
+      name: priorityMap[item.name] || item.name,
+    };
+  });
+
   return (
     <div className="container h-full w-[100%] bg-gray-100 bg-transparent p-4 md:p-8">
-      <Header name="Project Management Dashboard" />
+      <Header name={t("dashboard.title")} />
       
       {/* Tarjetas de estadísticas */}
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-lg bg-white p-4 shadow dark:bg-dark-secondary">
           <h4 className="text-sm font-medium text-gray-600 dark:text-gray-400">
-            Total Tareas
+            {t("dashboard.totalTasks")}
           </h4>
           <p className="mt-2 text-3xl font-bold dark:text-white">{totalTasks}</p>
         </div>
         <div className="rounded-lg bg-white p-4 shadow dark:bg-dark-secondary">
           <h4 className="text-sm font-medium text-gray-600 dark:text-gray-400">
-            Tareas Completadas
+            {t("dashboard.completedTasks")}
           </h4>
           <p className="mt-2 text-3xl font-bold text-green-600 dark:text-green-400">
             {completedTasks}
@@ -157,7 +192,7 @@ const HomePage = () => {
         </div>
         <div className="rounded-lg bg-white p-4 shadow dark:bg-dark-secondary">
           <h4 className="text-sm font-medium text-gray-600 dark:text-gray-400">
-            En Progreso
+            {t("dashboard.inProgress")}
           </h4>
           <p className="mt-2 text-3xl font-bold text-blue-600 dark:text-blue-400">
             {inProgressTasks}
@@ -165,7 +200,7 @@ const HomePage = () => {
         </div>
         <div className="rounded-lg bg-white p-4 shadow dark:bg-dark-secondary">
           <h4 className="text-sm font-medium text-gray-600 dark:text-gray-400">
-            Proyectos Activos
+            {t("dashboard.activeProjects")}
           </h4>
           <p className="mt-2 text-3xl font-bold dark:text-white">
             {activeProjects}/{totalProjects}
@@ -176,10 +211,10 @@ const HomePage = () => {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="rounded-lg bg-white p-4 shadow dark:bg-dark-secondary">
           <h3 className="mb-4 text-lg font-semibold dark:text-white">
-            Task Priority Distribution
+            {t("dashboard.taskPriorityDistribution")}
           </h3>
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={taskDistribution}>
+            <BarChart data={translatedTaskDistribution}>
               <CartesianGrid
                 strokeDasharray="3 3"
                 stroke={chartColors.barGrid}
@@ -199,7 +234,7 @@ const HomePage = () => {
         </div>
         <div className="rounded-lg bg-white p-4 shadow dark:bg-dark-secondary">
           <h3 className="mb-4 text-lg font-semibold dark:text-white">
-            Project Status
+            {t("dashboard.projectStatus")}
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
@@ -218,10 +253,10 @@ const HomePage = () => {
         </div>
         <div className="rounded-lg bg-white p-4 shadow dark:bg-dark-secondary">
           <h3 className="mb-4 text-lg font-semibold dark:text-white">
-            Distribución por Estado
+            {t("dashboard.taskStatusDistribution")}
           </h3>
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={taskStatusData}>
+            <BarChart data={translatedTaskStatusData}>
               <CartesianGrid
                 strokeDasharray="3 3"
                 stroke={chartColors.barGrid}
@@ -241,7 +276,7 @@ const HomePage = () => {
         </div>
         <div className="rounded-lg bg-white p-4 shadow dark:bg-dark-secondary md:col-span-2">
           <h3 className="mb-4 text-lg font-semibold dark:text-white">
-            Your Tasks
+            {t("dashboard.yourTasks")}
           </h3>
           {tasksData.length > 0 ? (
             <div style={{ height: 400, width: "100%" }}>
@@ -259,11 +294,11 @@ const HomePage = () => {
           ) : (
             <div className="flex h-96 items-center justify-center text-gray-500 dark:text-neutral-400">
               <div className="text-center">
-                <p className="mb-2 text-lg">No hay tareas disponibles</p>
+                <p className="mb-2 text-lg">{t("task.noTasks")}</p>
                 <p className="text-sm">
                   {tasksError
-                    ? "Error al cargar las tareas. Verifica que el servidor esté corriendo."
-                    : "Crea tu primera tarea para comenzar."}
+                    ? t("task.errorLoading")
+                    : t("task.createFirst")}
                 </p>
               </div>
             </div>

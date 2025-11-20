@@ -2,6 +2,7 @@ import Modal from "@/components/Modal";
 import { useCreateProjectMutation } from "@/state/api";
 import React, { useState } from "react";
 import { formatISO } from "date-fns";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type Props = {
   isOpen: boolean;
@@ -9,6 +10,7 @@ type Props = {
 };
 
 const ModalNewProject = ({ isOpen, onClose }: Props) => {
+  const { t } = useLanguage();
   const [createProject, { isLoading }] = useCreateProjectMutation();
   const [projectName, setProjectName] = useState("");
   const [description, setDescription] = useState("");
@@ -41,7 +43,7 @@ const ModalNewProject = ({ isOpen, onClose }: Props) => {
     "w-full rounded border border-gray-300 p-2 shadow-sm dark:border-dark-tertiary dark:bg-dark-tertiary dark:text-white dark:focus:outline-none";
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} name="Create New Project">
+    <Modal isOpen={isOpen} onClose={onClose} name={t("project.createNew")}>
       <form
         className="mt-4 space-y-6"
         onSubmit={(e) => {
@@ -52,13 +54,13 @@ const ModalNewProject = ({ isOpen, onClose }: Props) => {
         <input
           type="text"
           className={inputStyles}
-          placeholder="Project Name"
+          placeholder={t("project.name")}
           value={projectName}
           onChange={(e) => setProjectName(e.target.value)}
         />
         <textarea
           className={inputStyles}
-          placeholder="Description"
+          placeholder={t("project.description")}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
@@ -66,12 +68,14 @@ const ModalNewProject = ({ isOpen, onClose }: Props) => {
           <input
             type="date"
             className={inputStyles}
+            placeholder={t("task.startDate")}
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
           />
           <input
             type="date"
             className={inputStyles}
+            placeholder={t("task.endDate")}
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
           />
@@ -83,7 +87,7 @@ const ModalNewProject = ({ isOpen, onClose }: Props) => {
           }`}
           disabled={!isFormValid() || isLoading}
         >
-          {isLoading ? "Creating..." : "Create Project"}
+          {isLoading ? t("project.creating") : t("project.create")}
         </button>
       </form>
     </Modal>

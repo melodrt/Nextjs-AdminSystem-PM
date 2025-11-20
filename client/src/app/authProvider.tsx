@@ -70,7 +70,7 @@ const AuthProvider = ({ children }: any) => {
           ) : (
             <div className="flex min-h-screen items-center justify-center">
               <div className="text-center">
-                <h1 className="mb-4 text-2xl font-bold">Please sign in below:</h1>
+                <h1 className="mb-4 text-2xl font-bold">Por favor inicia sesión:</h1>
               </div>
             </div>
           )
